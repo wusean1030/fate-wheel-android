@@ -7,18 +7,36 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build with Buildozer
-        uses: kivy/buildozer-action@v1
-        id: buildozer
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          buildozer_version: stable
-          workdir: .
-          buildozer_spec: buildozer.spec
+          python-version: '3.11'
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+            build-essential ccache git zip unzip openjdk-11-jdk-headless \
+            libncurses5:i386 libstdc++6:i386 zlib1g:i386 \
+            autoconf libtool pkg-config
+
+      - name: Configure git (buildozer needs user.name/email)
+        run: |
+          git config --global user.email "ci@ci.local"
+          git config --global user.name "CI"
+          git config --global --add safe.directory '*'
+
+      - name: Install Buildozer + Cython
+        run: pip install --upgrade 'buildozer>=1.5.0' 'cython<3'
+
+      - name: Build APK
+        run: buildozer -v android debug 2>&1 | tee buildozer.log
+        timeout-minutes: 120
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
