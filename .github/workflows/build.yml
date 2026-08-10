@@ -7,23 +7,24 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-20.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v4
         with:
-          python-version: '3.11'
+          python-version: '3.8'
 
       - name: Install system dependencies
         run: |
-          sudo apt-get update
-          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
+          sudo dpkg --add-architecture i386 || true
+          sudo apt-get update -y
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --fix-missing \
             build-essential ccache git zip unzip openjdk-11-jdk-headless \
             libncurses5:i386 libstdc++6:i386 zlib1g:i386 \
-            autoconf libtool pkg-config
+            autoconf libtool libltdl-dev libssl-dev pkg-config
 
       - name: Configure git (buildozer needs user.name/email)
         run: |
@@ -32,7 +33,9 @@ jobs:
           git config --global --add safe.directory '*'
 
       - name: Install Buildozer + Cython
-        run: pip install --upgrade 'buildozer>=1.5.0' 'cython<3'
+        run: |
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install 'buildozer==1.5.0' 'cython==0.29.36'
 
       - name: Build APK
         run: buildozer -v android debug 2>&1 | tee buildozer.log
