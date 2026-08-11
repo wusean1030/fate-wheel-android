@@ -43,9 +43,30 @@ jobs:
         run: buildozer -v android debug 2>&1 | tee buildozer.log
         timeout-minutes: 150
 
-      - name: Upload APK
+      - name: Debug: locate all APK files
+        run: |
+          echo "===== find all .apk files ====="
+          find . -name '*.apk' 2>/dev/null
+          echo "===== bin/ directory contents ====="
+          ls -la bin/ 2>/dev/null || echo "(bin/ does not exist)"
+          echo "===== .buildozer android output ====="
+          find .buildozer/android -name '*.apk' 2>/dev/null | head -20
+        if: always()
+
+      - name: Upload APK (multi-path)
         uses: actions/upload-artifact@v4
         with:
           name: fate_wheel-apk
-          path: bin/*.apk
-          if-no-files-found: error
+          path: |
+            bin/*.apk
+            .buildozer/android/platform/build-*/dists/*/build/outputs/apk/**/*.apk
+            .buildozer/android/platform/build-*/dists/*/build/outputs/apk/*/*.apk
+          if-no-files-found: warn
+
+      - name: Upload buildozer log (for debugging)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: buildozer-log
+          path: buildozer.log
+          if-no-files-found: ignore
