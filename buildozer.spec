@@ -36,7 +36,7 @@ version = 1.0
 
 # (list) Application requirements
 # kivy 2.2+ 已内建中文渲染（基于 SDL2 + freetype），无需额外字体即可显示中文
-requirements = hostpython3==3.11,python3==3.11,cython==0.29.36,kivy==2.2.1,pillow
+requirements = kivy==2.2.1,pillow,cython==0.29.36
 
 # (str) Custom source folders for requirements
 # requirements.source.kivy = ../../kivy
