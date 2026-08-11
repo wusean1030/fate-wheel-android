@@ -17,7 +17,7 @@ jobs:
         with:
           python-version: '3.10'
 
-      - name: Install system dependencies (with universe + i386)
+      - name: Install system dependencies with universe and i386
         run: |
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends software-properties-common
           sudo add-apt-repository -y universe
@@ -28,13 +28,13 @@ jobs:
             libncurses5:i386 libstdc++6:i386 zlib1g:i386 \
             autoconf libtool libltdl-dev libssl-dev pkg-config
 
-      - name: Configure git (buildozer needs user.name/email)
+      - name: Configure git for buildozer
         run: |
           git config --global user.email "ci@ci.local"
           git config --global user.name "CI"
           git config --global --add safe.directory '*'
 
-      - name: Install Buildozer + Cython
+      - name: Install Buildozer and Cython
         run: |
           python -m pip install --upgrade pip setuptools wheel
           python -m pip install 'buildozer==1.5.0' 'cython==0.29.36'
@@ -43,13 +43,13 @@ jobs:
         run: buildozer -v android debug 2>&1 | tee buildozer.log
         timeout-minutes: 150
 
-      - name: Debug: locate all APK files
+      - name: Debug - locate all APK files
         run: |
-          echo "===== find all .apk files ====="
+          echo "===== find all apk files ====="
           find . -name '*.apk' 2>/dev/null
-          echo "===== bin/ directory contents ====="
-          ls -la bin/ 2>/dev/null || echo "(bin/ does not exist)"
-          echo "===== .buildozer android output ====="
+          echo "===== bin directory contents ====="
+          ls -la bin/ 2>/dev/null || echo "(bin does not exist)"
+          echo "===== buildozer android output ====="
           find .buildozer/android -name '*.apk' 2>/dev/null | head -20
         if: always()
 
@@ -63,7 +63,7 @@ jobs:
             .buildozer/android/platform/build-*/dists/*/build/outputs/apk/*/*.apk
           if-no-files-found: warn
 
-      - name: Upload buildozer log (for debugging)
+      - name: Upload buildozer log for debugging
         uses: actions/upload-artifact@v4
         if: always()
         with:
