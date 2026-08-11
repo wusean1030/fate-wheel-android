@@ -7,7 +7,7 @@ on:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -17,8 +17,10 @@ jobs:
         with:
           python-version: '3.10'
 
-      - name: Install system dependencies
+      - name: Install system dependencies (with universe + i386)
         run: |
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends software-properties-common
+          sudo add-apt-repository -y universe
           sudo dpkg --add-architecture i386
           sudo apt-get update -y
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y --fix-missing \
@@ -39,7 +41,7 @@ jobs:
 
       - name: Build APK
         run: buildozer -v android debug 2>&1 | tee buildozer.log
-        timeout-minutes: 120
+        timeout-minutes: 150
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
