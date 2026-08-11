@@ -12,19 +12,28 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Build APK with Buildozer Docker action
-        id: buildozer
-        uses: ArtemSBulgakov/buildozer-action@v1
-        with:
-          workdir: .
-          buildozer_version: stable
-          command: buildozer android debug
+      - name: Configure git for buildozer
+        run: |
+          git config --global user.email "ci@ci.local"
+          git config --global user.name "CI"
+          git config --global --add safe.directory '*'
 
-      - name: Upload APK as Artifact
+      - name: Build APK with Kivy official Docker image
+        run: |
+          docker run --rm \
+            -v "${{ github.workspace }}/.buildozer":/home/user/.buildozer \
+            -v "${{ github.workspace }}":/home/user/hostcwd \
+            -w /home/user/hostcwd \
+            -e GRADLE_OPTS='-Xmx2g -Dorg.gradle.jvmargs=-Xmx2g' \
+            kivy/buildozer:latest \
+            bash -c 'buildozer android debug 2>&1 | tee buildozer.log'
+        timeout-minutes: 180
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: fate_wheel-apk
-          path: ${{ steps.buildozer.outputs.filename }}
+          path: bin/*.apk
           if-no-files-found: warn
 
       - name: Upload buildozer log for debugging
@@ -32,5 +41,5 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: buildozer-log
-          path: ${{ github.workspace }}/.buildozer/android/platform/build-*/dists/*/build/outputs/apk/**/*.log
+          path: buildozer.log
           if-no-files-found: ignore
