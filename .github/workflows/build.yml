@@ -8,15 +8,28 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      dind:
+        image: docker:dind
+        options: --privileged --shm-size=2g
+    env:
+      DOCKER_HOST: tcp://dind:2375
+      DOCKER_TLS_CERTDIR: ""
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Configure git for buildozer
+      - name: Wait for Docker daemon (dind)
         run: |
-          git config --global user.email "ci@ci.local"
-          git config --global user.name "CI"
-          git config --global --add safe.directory '*'
+          for i in $(seq 1 30); do
+            if docker info >/dev/null 2>&1; then
+              echo "docker daemon ready (attempt $i)"
+              break
+            fi
+            echo "waiting for docker daemon... ($i)"
+            sleep 2
+          done
+          docker info
 
       - name: Build APK with Kivy official Docker image
         run: |
@@ -24,7 +37,6 @@ jobs:
             -v "${{ github.workspace }}/.buildozer":/home/user/.buildozer \
             -v "${{ github.workspace }}":/home/user/hostcwd \
             -w /home/user/hostcwd \
-            -e GRADLE_OPTS='-Xmx2g -Dorg.gradle.jvmargs=-Xmx2g' \
             kivy/buildozer:latest \
             bash -c 'buildozer android debug 2>&1 | tee buildozer.log'
         timeout-minutes: 180
